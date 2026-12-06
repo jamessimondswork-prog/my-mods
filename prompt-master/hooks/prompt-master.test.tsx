@@ -74,6 +74,7 @@ test('mobile: no draft in reach turns it on for the next message, and says so', 
   await ($ as any).prompt.submit({ text: 'make it smaller', isMeta: false })
   expect(sent).toEqual(['REWRITTEN'])
   expect(await ui.find({ type: 'Text', text: /next message/ })).toBeUndefined()
+  expect((await ui.find({ type: 'Text', text: /sent this in place of your draft:\s+REWRITTEN/ }))?.text).toBeDefined()
   await ui.unmount()
 })
 
