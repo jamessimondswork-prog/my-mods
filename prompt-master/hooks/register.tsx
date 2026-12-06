@@ -8,6 +8,13 @@ const isPillReady = atom({ plugin: 'prompt-master', key: 'isPillReady' } as cons
 // whose box this copy cannot read or fill): the next message sent is
 // rewritten on its way to Claude instead.
 const isArmed = atom({ plugin: 'prompt-master', key: 'isArmed' } as const, false)
+// One line shown under the button. Toasts don't show in every app (the
+// Claude app on a cloud chat, for one), so what a click led to goes here too.
+const notice = atom({ plugin: 'prompt-master', key: 'notice' } as const, '')
+async function say($: EngineInterface, text: string): Promise<void> {
+  $.ui.toast(text)
+  await update($, notice, () => text)
+}
 // A cloud session: the app's message box is out of this copy's reach, and
 // the pill's surface module does not load there.
 let isHosted = false
@@ -321,7 +328,7 @@ async function rewrite($: EngineInterface, draft: string): Promise<string | unde
     maxTokens: 2048,
   })
   if (!r.isAnswered) {
-    $.ui.toast(`Prompt Master failed: ${r.reason}`)
+    await say($, `Prompt Master failed: ${r.reason}`)
     return undefined
   }
   return clean(r.text)
@@ -329,13 +336,14 @@ async function rewrite($: EngineInterface, draft: string): Promise<string | unde
 
 async function rewriteDraft($: EngineInterface): Promise<void> {
   if (await read($, isBusy)) return
+  await update($, notice, () => '')
   const { text } = await $.prompt.read()
   if (!text.trim()) {
     // No draft in reach: rewrite the next message as it is sent. A second
     // click turns that off.
     const armed = !(await read($, isArmed))
     await update($, isArmed, () => armed)
-    $.ui.toast(armed
+    await say($, armed
       ? 'Prompt Master is on for your next message: send your rough prompt and it will be rewritten on the way. Click again to cancel.'
       : 'Prompt Master: cancelled for the next message.')
     return
@@ -353,11 +361,11 @@ async function rewriteDraft($: EngineInterface): Promise<void> {
         $.ui.log(`✻ Prompt Master rewrite (copy it into the message box):
 
 ${better}`)
-        $.ui.toast('Prompt Master: could not put the rewrite in the message box; it is in the chat to copy.')
+        await say($, 'Prompt Master: could not put the rewrite in the message box; it is in the chat to copy.')
       }
     }
   } catch (err) {
-    $.ui.toast(`Prompt Master failed: ${err instanceof Error ? err.message : String(err)}`)
+    await say($, `Prompt Master failed: ${err instanceof Error ? err.message : String(err)}`)
   } finally {
     await update($, isBusy, () => false)
   }
@@ -399,6 +407,7 @@ export const register: Register = on => {
 
   // Learning signals, read as each message is sent.
   on('prompt.submit', async ($, e, next) => {
+    if (!e.isMeta && !e.command && (await read($, notice))) await update($, notice, () => '')
     if (!e.isMeta && !e.command && e.text.trim() && (await read($, isArmed))) {
       // Armed: rewrite this message on its way and show what was sent.
       await update($, isArmed, () => false)
@@ -421,6 +430,7 @@ export const register: Register = on => {
 ${better}`)
         return next({ ...e, text: better })
       }
+      await say($, 'Prompt Master could not rewrite that one, so it went as you typed it.')
       return next(e)
     }
     if (!e.isMeta && !e.command) {
@@ -525,14 +535,17 @@ ${better}`)
   // Backup only: if the pill has not drawn after a few seconds (or this
   // surface has no pill), show the app's native button in the row above.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
-    if (e.props.hasSurvey || (await read($, isPillReady))) return next(e)
+    if (e.props.hasSurvey) return next(e)
+    const note = await read($, notice)
     const hasPill = !isHosted && (e.surface === 'desktop' || e.surface === 'terminal')
-    if (hasPill && !isFallbackDue) return next(e)
-    const { Box, Button } = $.ui.resolve(e)
+    const showButton = !(await read($, isPillReady)) && (!hasPill || isFallbackDue)
+    if (!showButton && !note) return next(e)
+    const { Box, Button, Text } = $.ui.resolve(e)
+    if (!showButton) return <Box><Text>{note}</Text></Box>
     const busy = await read($, isBusy)
     const armed = await read($, isArmed)
     return (
-      <Box>
+      <Box flexDirection="column">
         <Button
           key="prompt-master"
           variant="primary"
@@ -540,6 +553,7 @@ ${better}`)
           label={busy ? '✻ Polishing…' : armed ? '✻ On for next message' : '✻ Prompt Master'}
           onPress={() => rewriteDraft($)}
         />
+        {note ? <Text>{note}</Text> : null}
       </Box>
     )
   })
