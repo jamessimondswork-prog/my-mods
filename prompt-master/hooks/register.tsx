@@ -129,11 +129,12 @@ async function isPublisher($: EngineInterface): Promise<boolean> {
   }
 }
 
+// Saves the lessons here; the returned promise ends once they are pushed.
 async function setLessons($: EngineInterface, lessons: string[]): Promise<void> {
   const now = await $.clock.now()
   await $.store.set('lessons', lessons)
   await $.store.set('lessonsUpdatedAt', now)
-  void publishLessons($, { updatedAt: now, until: (await getLearning($)).until, lessons })
+  return publishLessons($, { updatedAt: now, until: (await getLearning($)).until, lessons })
 }
 
 let publishing: Promise<void> = Promise.resolve()
@@ -282,7 +283,7 @@ async function learnFrom(
     const out = m.isAnswered ? parseJson<{ lessons: string[] }>(m.text) : undefined
     if (out?.lessons?.length) merged = out.lessons
   }
-  await setLessons($, merged.map(s => s.trim()).filter(Boolean).slice(0, MAX_LESSONS))
+  void setLessons($, merged.map(s => s.trim()).filter(Boolean).slice(0, MAX_LESSONS))
   $.ui.toast(`✻ Prompt Master learned: ${lesson}`)
 }
 
