@@ -533,7 +533,9 @@ ${better}`
           flexDirection="row"
           justifyContent="flex-start"
         >
-          <Client key="pm" module="./button.ts" props={{ isBusy: busy, isArmed: armed, loadId }} />
+          {/* Keyed by load: after /reload-plugins a fresh pill mounts instead of
+              the old instance, which can hang past the 2s render limit. */}
+          <Client key={`pm-${loadId}`} module="./button.ts" props={{ isBusy: busy, isArmed: armed, loadId }} />
         </Box>
       </Box>
     )
