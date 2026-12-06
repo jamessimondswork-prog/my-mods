@@ -425,9 +425,14 @@ export const register: Register = on => {
         }
         pending = null
         lastSent = { draft: e.text, rewrite: better, sent: better }
-        $.ui.log(`✻ Prompt Master sent this in place of your draft:
+        const shown = `✻ Prompt Master sent this in place of your draft:
 
-${better}`)
+${better}`
+        $.ui.log(shown)
+        // The chat log and toasts don't show in every app (the Claude app on
+        // a cloud chat), so the rewrite also stays under the button until the
+        // next click or message.
+        await update($, notice, () => shown)
         return next({ ...e, text: better })
       }
       await say($, 'Prompt Master could not rewrite that one, so it went as you typed it.')

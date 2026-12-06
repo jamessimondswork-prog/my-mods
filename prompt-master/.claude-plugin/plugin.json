@@ -1,1 +1,1 @@
-{ "name": "prompt-master", "version": "0.1.1", "description": "One-click button beside the message box that rewrites your rough draft into a clearer prompt before you send it", "types": "./types/index.d.ts" }
+{ "name": "prompt-master", "version": "0.1.2", "description": "One-click button beside the message box that rewrites your rough draft into a clearer prompt before you send it", "types": "./types/index.d.ts" }
