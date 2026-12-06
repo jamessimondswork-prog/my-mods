@@ -334,6 +334,8 @@ ${better}`)
         $.ui.toast('Prompt Master: could not put the rewrite in the message box; it is in the chat to copy.')
       }
     }
+  } catch (err) {
+    $.ui.toast(`Prompt Master failed: ${err instanceof Error ? err.message : String(err)}`)
   } finally {
     await update($, isBusy, () => false)
   }
