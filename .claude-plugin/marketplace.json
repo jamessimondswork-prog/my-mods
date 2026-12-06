@@ -1,0 +1,5 @@
+{
+  "name": "my-mods",
+  "owner": { "name": "owner" },
+  "plugins": [{ "name": "prompt-master", "source": "./prompt-master", "description": "One-click button that rewrites your rough draft into a clearer prompt before you send it" }]
+}
