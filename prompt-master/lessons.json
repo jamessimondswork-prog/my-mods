@@ -1,7 +1,8 @@
 {
-  "updatedAt": 1796535040550,
+  "updatedAt": 1796586790194,
   "until": 1799122028115,
   "lessons": [
-    "Preserve the draft's actual topic and intent; never replace it with a different task from earlier conversation, especially when the draft is a standalone remark or addition."
+    "Preserve the draft's actual topic and intent; never replace it with a different task from earlier conversation, especially when the draft is a standalone remark or addition.",
+    "Do not append new questions or pre-work steps the draft lacks, especially when the user is supplying answers so work can begin."
   ]
 }
