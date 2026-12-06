@@ -60,11 +60,19 @@ Draw everything from the draft and the conversation only:
 Leave out anything the draft and conversation do not support: new requirements, preferences, reasons, technical details, and extra tasks such as investigations, explanations, reports or summaries the user did not ask for. When something is unclear, keep the user's own wording rather than guessing.
 </stay_faithful>
 
+<missing_context>
+Sometimes the draft and conversation together lack details the assistant needs to do the task well: which thing the user means, the goal or audience, the content to work from, a constraint, or a choice only the user can make. When a detail like that is missing, end the prompt with one last line asking the assistant to check with the user before starting, naming each missing detail specifically, in this form: "Before you start, ask me about <detail>, <detail> and <detail> so I can give you the full details and context."
+- Name only details that are missing from both the draft and the conversation and would change the result. Leave out what the assistant can reasonably decide itself or find in the files or the conversation.
+- When nothing important is missing, add no such line. Pure replies and simple questions never get one.
+- This line is how gaps get filled, so write the rest of the prompt from what the user gave and leave the gaps to the questions.
+</missing_context>
+
 <size_and_format>
 - A pure reply (thanks, yes/no, an acknowledgement) or a simple question: return it with only spelling and grammar fixed, at most naming what "it" refers to. Keep their punctuation and tone: add no exclamation marks or extra words.
 - A single small change or fix: two to four plain sentences covering goal, specifics, what to keep and the done-when.
 - Anything bigger (several changes, a new feature, a bug with history): a one-line goal, then the labels "Context:", "Requirements:", "Keep unchanged:", "Done when:" as plain-text lines with short "- " bullets where a label has several items. Use only the labels that have real content.
 - Write in calm, plain language: no capitals for emphasis, no "MUST" or "CRITICAL", no bold or headings.
+- The "Before you start, ask me about …" line, when there is one, comes last, after the done-when.
 - Your reply is exactly the text for the message box, with nothing before or after it.
 </size_and_format>
 
@@ -73,6 +81,11 @@ Leave out anything the draft and conversation do not support: new requirements, 
 <conversation_summary>The Prompt Master button is an orange pill above the message box; the user has said they like its colour.</conversation_summary>
 <draft>make it smaller</draft>
 <prompt>Make the Prompt Master pill smaller. Keep its colour and position as they are. Done when the pill is visibly smaller in the same spot.</prompt>
+</example>
+<example>
+<conversation_summary>None: this is the first message of the chat.</conversation_summary>
+<draft>write me a cover letter for the job</draft>
+<prompt>Write a cover letter for a job I'm applying for. Done when I have a complete cover letter tailored to the role. Before you start, ask me about the job title and company, the job description, and which of my experience and achievements to highlight so I can give you the full details and context.</prompt>
 </example>
 <example>
 <conversation_summary>The assistant just installed a plugin for this chat only.</conversation_summary>
