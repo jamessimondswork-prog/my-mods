@@ -314,7 +314,8 @@ async function rewriteDraft($: EngineInterface): Promise<void> {
   if (await read($, isBusy)) return
   const { text } = await $.prompt.read()
   if (!text.trim()) {
-    $.ui.toast('Prompt Master: type a rough prompt first')
+    // Empty, or a session (such as a cloud one) whose box this copy cannot read.
+    $.ui.toast('Prompt Master: no draft found in the message box. Type a rough prompt first; if one is there, send it as /prompt-master <your draft> instead.')
     return
   }
   await update($, isBusy, () => true)
@@ -325,6 +326,12 @@ async function rewriteDraft($: EngineInterface): Promise<void> {
       if (filled.isFilled) {
         pending = { draft: text, rewrite: better }
         $.ui.toast('Prompt rewritten — review and send')
+      } else {
+        // The box could not take it: show the rewrite so it can be copied.
+        $.ui.log(`✻ Prompt Master rewrite (copy it into the message box):
+
+${better}`)
+        $.ui.toast('Prompt Master: could not put the rewrite in the message box; it is in the chat to copy.')
       }
     }
   } finally {
