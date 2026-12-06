@@ -4,6 +4,23 @@ import type { EngineInterface, Register } from 'claude-code'
 const isBusy = atom({ plugin: 'prompt-master', key: 'isBusy' } as const, false)
 // Set once the pill beside the message box reports it is drawn.
 const isPillReady = atom({ plugin: 'prompt-master', key: 'isPillReady' } as const, false)
+// Set by a click with no draft in reach (an empty box, or a cloud session,
+// whose box this copy cannot read or fill): the next message sent is
+// rewritten on its way to Claude instead.
+const isArmed = atom({ plugin: 'prompt-master', key: 'isArmed' } as const, false)
+// A cloud session: the app's message box is out of this copy's reach, and
+// the pill's surface module does not load there.
+let isHosted = false
+async function detectHosted($: EngineInterface): Promise<boolean> {
+  // Cloud sessions run as root on Linux: their plugins sit under /root/.
+  if ($.plugin.root.startsWith('/root/')) return true
+  try {
+    // Not every build has session.info yet: there it throws and reads false.
+    return (await $.session.info()).isHosted === true
+  } catch {
+    return false
+  }
+}
 
 // Prompt Master's instructions. The rewrite sees the conversation so far
 // (when there is one), so it can resolve "it", "the box", "this", etc.
@@ -314,8 +331,13 @@ async function rewriteDraft($: EngineInterface): Promise<void> {
   if (await read($, isBusy)) return
   const { text } = await $.prompt.read()
   if (!text.trim()) {
-    // Empty, or a session (such as a cloud one) whose box this copy cannot read.
-    $.ui.toast('Prompt Master: no draft found in the message box. Type a rough prompt first; if one is there, send it as /prompt-master <your draft> instead.')
+    // No draft in reach: rewrite the next message as it is sent. A second
+    // click turns that off.
+    const armed = !(await read($, isArmed))
+    await update($, isArmed, () => armed)
+    $.ui.toast(armed
+      ? 'Prompt Master is on for your next message: send your rough prompt and it will be rewritten on the way. Click again to cancel.'
+      : 'Prompt Master: cancelled for the next message.')
     return
   }
   await update($, isBusy, () => true)
@@ -365,6 +387,7 @@ export const register: Register = on => {
     // Take synced lessons, start the learning window on first run, and say
     // once when it has ended.
     await loadLessonsFile($)
+    isHosted = await detectHosted($)
     const learning = await getLearning($)
     if ((await $.clock.now()) >= learning.until && !learning.isEndAnnounced) {
       await $.store.set('learning', { ...learning, isEndAnnounced: true })
@@ -376,6 +399,30 @@ export const register: Register = on => {
 
   // Learning signals, read as each message is sent.
   on('prompt.submit', async ($, e, next) => {
+    if (!e.isMeta && !e.command && e.text.trim() && (await read($, isArmed))) {
+      // Armed: rewrite this message on its way and show what was sent.
+      await update($, isArmed, () => false)
+      await update($, isBusy, () => true)
+      let better: string | undefined
+      try {
+        better = await rewrite($, e.text)
+      } finally {
+        await update($, isBusy, () => false)
+      }
+      if (better) {
+        if (lastSent) {
+          const s = lastSent
+          void learnFrom($, { kind: 'resent', draft: s.draft, rewrite: s.rewrite, sent: s.sent, followUp: e.text })
+        }
+        pending = null
+        lastSent = { draft: e.text, rewrite: better, sent: better }
+        $.ui.log(`✻ Prompt Master sent this in place of your draft:
+
+${better}`)
+        return next({ ...e, text: better })
+      }
+      return next(e)
+    }
     if (!e.isMeta && !e.command) {
       const text = e.text
       if (pending) {
@@ -435,9 +482,10 @@ export const register: Register = on => {
   // gutter on its right (maxColumns); the float is placed from there.
   on('ui.render', { component: 'BesidePrompt' }, async ($, e, next) => {
     const els = $.ui.resolve(e)
-    if (!('Client' in els)) return next(e)
+    if (!('Client' in els) || isHosted) return next(e)
     const { Box, Client } = els
     const busy = await read($, isBusy)
+    const armed = await read($, isArmed)
     const gutter = e.props.maxColumns > 0 ? e.props.maxColumns : 4
     // ALIGN_NUDGE: cells to shift right so the pill's edge meets the box's
     // left edge (measured: one cell short without it).
@@ -457,7 +505,7 @@ export const register: Register = on => {
           flexDirection="row"
           justifyContent="flex-start"
         >
-          <Client key="pm" module="./button.ts" props={{ isBusy: busy, loadId }} />
+          <Client key="pm" module="./button.ts" props={{ isBusy: busy, isArmed: armed, loadId }} />
         </Box>
       </Box>
     )
@@ -478,17 +526,18 @@ export const register: Register = on => {
   // surface has no pill), show the app's native button in the row above.
   on('ui.render', { component: 'AbovePrompt' }, async ($, e, next) => {
     if (e.props.hasSurvey || (await read($, isPillReady))) return next(e)
-    const hasPill = e.surface === 'desktop' || e.surface === 'terminal'
+    const hasPill = !isHosted && (e.surface === 'desktop' || e.surface === 'terminal')
     if (hasPill && !isFallbackDue) return next(e)
     const { Box, Button } = $.ui.resolve(e)
     const busy = await read($, isBusy)
+    const armed = await read($, isArmed)
     return (
       <Box>
         <Button
           key="prompt-master"
           variant="primary"
           dimColor={busy}
-          label={busy ? '✻ Polishing…' : '✻ Prompt Master'}
+          label={busy ? '✻ Polishing…' : armed ? '✻ On for next message' : '✻ Prompt Master'}
           onPress={() => rewriteDraft($)}
         />
       </Box>
@@ -499,8 +548,10 @@ export const register: Register = on => {
   on('command.run', { command: 'prompt-master' }, async ($, e) => {
     const rough = e.args.trim()
     if (!rough) {
+      // No draft given: rewrite the next message as it is sent.
+      await update($, isArmed, () => true)
       return {
-        text: 'Usage: /prompt-master <rough prompt> — or click the ✻ Prompt Master button beside the message box.',
+        text: 'Prompt Master is on for your next message: send your rough prompt and it will be rewritten on the way.',
         isTextDisplayOnly: true,
       }
     }

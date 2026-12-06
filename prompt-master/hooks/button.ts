@@ -1,6 +1,6 @@
 import type { ClientModule } from 'claude-code'
 
-type Props = { isBusy: boolean; loadId: number }
+type Props = { isBusy: boolean; isArmed?: boolean; loadId: number }
 type State = { isHover: boolean }
 
 // Claude's warm palette, in one place. Tweak these to restyle the pill.
@@ -29,7 +29,7 @@ const PromptMasterButton: ClientModule<Props, State> = (props, surface) => {
     }
   })
 
-  const label = props.isBusy ? '✻ Polishing…' : '✻ Prompt Master'
+  const label = props.isBusy ? '✻ Polishing…' : props.isArmed ? '✻ On for next message' : '✻ Prompt Master'
   // Same rounded pill; colours come from PALETTE alone.
   const look = props.isBusy ? PALETTE.busy : isHover ? PALETTE.hover : PALETTE.idle
   return Box({
