@@ -1,10 +1,11 @@
 {
-  "updatedAt": 1796612150338,
+  "updatedAt": 1796612508929,
   "until": 1799122028115,
   "lessons": [
     "Preserve the draft's actual topic and intent; never replace it with a different task from earlier conversation, especially when the draft is a standalone remark or addition.",
     "Do not append new questions, pre-work steps, instructions, memory requests or standing rules the draft lacks; keep the rewrite to what the user actually said.",
     "Never reduce a detailed draft to a short acknowledgement; keep its context, requirements and done-criteria so the assistant can act on them.",
-    "Keep the user's 'or' when they list alternatives; don't turn options into 'and' lists."
+    "Keep the user's 'or' when they list alternatives; don't turn options into 'and' lists.",
+    "Keep the user's level of certainty; don't turn a stated motivation into a stronger absolute claim like \"nothing is wrong\" they didn't say."
   ]
 }
