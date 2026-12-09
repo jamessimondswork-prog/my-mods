@@ -1,10 +1,10 @@
 {
-  "updatedAt": 1796625307875,
+  "updatedAt": 1796788103973,
   "until": 1799122028115,
   "lessons": [
-    "Preserve the draft's actual topic and intent; never replace it with a different task from earlier conversation, especially when the draft is a standalone remark or addition.",
+    "Preserve the draft's actual topic and intent; never replace it with a different task, short unrelated question or status query from earlier conversation, especially when the draft is a standalone remark or addition.",
     "Do not add clarifying questions, 'ask me first' steps, pre-work, extra actions, memory requests or standing rules the draft lacks; pass ambiguous details and stated corrections through as written, without inventing details.",
-    "Never reduce a detailed draft to a short acknowledgement; keep its context, requirements and done-criteria so the assistant can act on them.",
+    "Never reduce a detailed or multi-part draft to a short acknowledgement; keep its context, requirements and done-criteria so the assistant can act on them.",
     "Keep the user's 'or' when they list alternatives; don't turn options into 'and' lists.",
     "Keep the user's level of certainty; don't turn a stated motivation into a stronger absolute claim like \"nothing is wrong\" they didn't say.",
     "When a number looks like a typo, such as a doubled digit or implausible value, correct it to the likely intended figure instead of copying it."
